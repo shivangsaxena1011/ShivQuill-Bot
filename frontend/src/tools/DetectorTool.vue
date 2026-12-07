@@ -130,7 +130,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { CircleAlert, ScanSearch, Square } from 'lucide-vue-next';
 import StatusBits from '../components/StatusBits.vue';
 import { api, type AiLabel, type DetectorResult } from '../api';
@@ -166,6 +166,7 @@ watch(input, v => {
   clearTimeout(countTimer);
   countTimer = setTimeout(() => (words.value = analysisWordCount(v)), 150);
 });
+onBeforeUnmount(() => clearTimeout(countTimer));
 
 // Sentences carry exact offsets, so the original text (with its spacing and line breaks) is kept
 const pieces = computed(() => {

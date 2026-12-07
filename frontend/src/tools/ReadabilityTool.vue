@@ -81,7 +81,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { BookOpenCheck } from 'lucide-vue-next';
 import StatusBits from '../components/StatusBits.vue';
 import { useToolInput } from '../store';
@@ -100,6 +100,7 @@ watch(input, v => {
   clearTimeout(timer);
   timer = setTimeout(() => (report.value = analyzeReadability(v)), v.length > 20_000 ? 400 : 150);
 }, { immediate: true });
+onBeforeUnmount(() => clearTimeout(timer));
 
 const longCount = computed(() => report.value?.sentenceList.filter(s => s.words > 25).length ?? 0);
 const chartBars = computed(() => (report.value?.sentenceList || []).slice(0, 120).map(s => s.words));

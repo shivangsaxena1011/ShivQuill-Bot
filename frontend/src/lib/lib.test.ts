@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { applyAllEdits, applyEdit, highlightRanges, italicParts, locateEdit, stripItalics, wordCount } from './text';
 import { analyzeReadability, countSyllables, splitSentences } from './readability';
 import { sortBibliography, toBibTeX, toBibTeXList, toRIS } from './citationExport';
@@ -197,5 +197,54 @@ describe('text file import encodings', () => {
     const ansi = new Uint8Array([0x43, 0x61, 0x66, 0xe9]); // "Café" in Windows-1252
     expect(decodeText(ansi)).toBe('Café');
     expect(decodeText(new TextEncoder().encode('naïve ✓'))).toBe('naïve ✓');
+  });
+});
+
+describe('persistedJson and SSE framing', () => {
+  it('persistedJson falls back to initial when stored JSON has mismatched type', async () => {
+    const storeMap = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => storeMap.get(k) ?? null,
+      setItem: (k: string, v: string) => storeMap.set(k, v),
+      removeItem: (k: string) => storeMap.delete(k)
+    });
+    try {
+      storeMap.set('sq:bad-arr', JSON.stringify({ not: 'an array' }));
+      storeMap.set('sq:null-arr', 'null');
+      const { persistedJson } = await import('../store');
+      expect(persistedJson<string[]>('bad-arr', ['default']).value).toEqual(['default']);
+      expect(persistedJson<string[]>('null-arr', []).value).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('streamPost handles CRLF SSE framing and throws NetworkError on null body', async () => {
+    const { streamPost, NetworkError } = await import('../api');
+
+    const encoder = new TextEncoder();
+    const sse = 'event: delta\r\ndata: {"text":"hi"}\r\n\r\nevent: done\r\ndata: {"ok":true}\r\n\r\n';
+    const body = new ReadableStream({
+      start(ctrl) {
+        ctrl.enqueue(encoder.encode(sse));
+        ctrl.close();
+      }
+    });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(
+      new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+    ).mockResolvedValueOnce(
+      { ok: true, status: 200, headers: new Headers({ 'content-type': 'text/event-stream' }), body: null }
+    ));
+
+    try {
+      const deltas: string[] = [];
+      const res = await streamPost<{ ok: boolean }>('/paraphrase', {}, { onDelta: t => deltas.push(t) });
+      expect(deltas).toEqual(['hi']);
+      expect(res).toEqual({ ok: true });
+
+      await expect(streamPost('/paraphrase', {}, {})).rejects.toBeInstanceOf(NetworkError);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

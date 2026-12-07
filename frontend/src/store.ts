@@ -128,12 +128,23 @@ export function persisted(key: string, initial: string): Ref<string> {
   return r;
 }
 
+function matchesShape<T>(parsed: unknown, initial: T): parsed is T {
+  if (Array.isArray(initial)) return Array.isArray(parsed);
+  if (initial !== null && typeof initial === 'object') {
+    return parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed);
+  }
+  return typeof parsed === typeof initial;
+}
+
 /** Like `persisted`, for small JSON values (lists, presets). */
 export function persistedJson<T>(key: string, initial: T): Ref<T> {
   let start = initial;
   try {
     const saved = localStorage.getItem(`sq:${key}`);
-    if (saved !== null) start = JSON.parse(saved) as T;
+    if (saved !== null) {
+      const parsed: unknown = JSON.parse(saved);
+      if (matchesShape(parsed, initial)) start = parsed;
+    }
   } catch { /* storage unavailable or corrupt */ }
   const r = ref(start) as Ref<T>;
   watch(r, v => {

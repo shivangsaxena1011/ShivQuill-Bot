@@ -51,7 +51,7 @@ export function finish(res: Response, stream: SseChannel | null, body: unknown) 
     stream.end();
     return;
   }
-  res.json(body);
+  if (!res.headersSent) res.json(body);
 }
 
 /** Reports an error either as SSE `error` (headers already sent) or as JSON with a status code. */

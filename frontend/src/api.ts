@@ -259,7 +259,8 @@ export async function streamPost<T>(path: string, body: unknown, h: StreamHandle
     return data as T;
   }
 
-  const reader = res.body!.getReader();
+  if (!res.body) throw new NetworkError();
+  const reader = res.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
   let result: T | undefined;
@@ -267,7 +268,7 @@ export async function streamPost<T>(path: string, body: unknown, h: StreamHandle
   const handle = (block: string) => {
     let event = 'message';
     let data = '';
-    for (const line of block.split('\n')) {
+    for (const line of block.split(/\r?\n/)) {
       if (line.startsWith('event:')) event = line.slice(6).trim();
       else if (line.startsWith('data:')) data += line.slice(5).trim();
     }
@@ -288,7 +289,7 @@ export async function streamPost<T>(path: string, body: unknown, h: StreamHandle
     for (;;) {
       const { value, done } = await reader.read();
       if (done) break;
-      buffer += decoder.decode(value, { stream: true });
+      buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, '\n');
       let sep: number;
       while ((sep = buffer.indexOf('\n\n')) !== -1) {
         const block = buffer.slice(0, sep);
@@ -297,7 +298,7 @@ export async function streamPost<T>(path: string, body: unknown, h: StreamHandle
       }
     }
     // Flush the decoder and handle a final frame that wasn't followed by a blank line
-    buffer += decoder.decode();
+    buffer = (buffer + decoder.decode()).replace(/\r\n/g, '\n');
     if (buffer.trim()) handle(buffer);
   } catch (err) {
     if (err instanceof TypeError) throw new NetworkError();

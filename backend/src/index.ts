@@ -61,7 +61,8 @@ app.use(cors((req, callback) => {
   } else {
     let sameHost = false;
     try {
-      sameHost = new URL(origin).host === req.headers.host; // frontend served by this server
+      const parsed = new URL(origin);
+      sameHost = !!req.headers.host && parsed.protocol === `${req.protocol}:` && parsed.host === req.headers.host; // frontend served by this server
     } catch {
       sameHost = false;
     }
@@ -213,6 +214,9 @@ app.get('*', (req: Request, res: Response, next: NextFunction) => {
 
 // Centralized Safe Error Handling Middleware
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) {
+    return next(err);
+  }
   if (err?.message === 'CORS origin rejected by security policy') {
     return res.status(403).json({ error: 'Origin not allowed' });
   }

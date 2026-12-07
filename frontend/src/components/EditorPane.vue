@@ -35,7 +35,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { BookmarkPlus, Redo2, Trash2, Undo2, Upload } from 'lucide-vue-next';
 import { wordCount, formatNumber } from '../lib/text';
 import { IMPORT_ACCEPT, importFile } from '../lib/files';
@@ -234,5 +234,10 @@ watch(() => props.modelValue, v => {
   clearTimeout(countTimer);
   if (v.length < 50_000) words.value = wordCount(v);
   else countTimer = setTimeout(() => (words.value = wordCount(v)), 250);
+});
+
+onBeforeUnmount(() => {
+  clearTimeout(typingTimer);
+  clearTimeout(countTimer);
 });
 </script>

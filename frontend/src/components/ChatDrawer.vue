@@ -82,7 +82,7 @@ watch(() => workspace.chatOpen, open => {
     scrollDown();
     nextTick(() => (inputEl.value || drawer.value)?.focus());
   } else {
-    returnFocus?.focus?.();
+    if (!workspace.shortcutsOpen) returnFocus?.focus?.();
     returnFocus = null;
   }
 });

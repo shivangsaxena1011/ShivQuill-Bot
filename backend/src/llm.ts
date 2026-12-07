@@ -119,6 +119,27 @@ export function createThinkFilter(onToken: (delta: string) => void): ((delta: st
   const CLOSE = '</think>';
   let buffer = '';
   let inThink = false;
+  let hasEmittedNonWhitespace = false;
+  let leadingWhitespace = '';
+
+  // Hold leading whitespace until the first visible character so a whitespace-only
+  // failed attempt never leaks characters to the stream before empty-completion retry.
+  const sendVisible = (chunk: string) => {
+    if (!chunk) return;
+    if (!hasEmittedNonWhitespace) {
+      if (/^\s*$/.test(chunk)) {
+        leadingWhitespace += chunk;
+        return;
+      }
+      hasEmittedNonWhitespace = true;
+      if (leadingWhitespace) {
+        onToken(leadingWhitespace + chunk);
+        leadingWhitespace = '';
+        return;
+      }
+    }
+    onToken(chunk);
+  };
 
   const partialTagLength = (s: string, tag: string): number => {
     for (let k = Math.min(tag.length - 1, s.length); k > 0; k--) {
@@ -144,11 +165,11 @@ export function createThinkFilter(onToken: (delta: string) => void): ((delta: st
         if (start === -1) {
           const hold = final ? 0 : partialTagLength(buffer, OPEN);
           const out = buffer.slice(0, buffer.length - hold);
-          if (out) onToken(out);
+          if (out) sendVisible(out);
           buffer = buffer.slice(buffer.length - hold);
           return;
         }
-        if (start > 0) onToken(buffer.slice(0, start));
+        if (start > 0) sendVisible(buffer.slice(0, start));
         buffer = buffer.slice(start + OPEN.length);
         inThink = true;
       }
@@ -333,10 +354,13 @@ export async function executeChatCompletion(
     }
   };
 
+  const stripThinkTags = (raw: string) =>
+    raw.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<think>[\s\S]*$/i, '').trim();
+
   try {
     let content = await requestWithJsonRecovery();
     // An empty answer emitted nothing to the stream, so one retry is safe and invisible to the user.
-    if (!content.trim() && !abortSignal?.aborted) {
+    if (!stripThinkTags(content) && !abortSignal?.aborted) {
       console.warn(`[ShivQuill LLM] Empty completion from '${model}', retrying once...`);
       content = await requestWithJsonRecovery();
     }
@@ -346,7 +370,7 @@ export async function executeChatCompletion(
       throw new IncompleteCompletionError(finishReason);
     }
 
-    content = content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    content = stripThinkTags(content);
 
     // Strip quotation wraps the model added, but keep them when the input itself was a quotation
     const inputQuoted = /^\s*["“].*["”]\s*$/s.test(userPrompt);

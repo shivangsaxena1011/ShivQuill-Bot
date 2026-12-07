@@ -141,7 +141,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { ExternalLink, ShieldCheck, Square } from 'lucide-vue-next';
 import StatusBits from '../components/StatusBits.vue';
 import { api, type MatchType, type PlagiarismResult, type SourceKind } from '../api';
@@ -181,6 +181,7 @@ watch(input, v => {
   clearTimeout(countTimer);
   countTimer = setTimeout(() => (words.value = analysisWordCount(v)), 150);
 });
+onBeforeUnmount(() => clearTimeout(countTimer));
 
 /**
  * Non-overlapping highlight pieces; where sources overlap, the selected source wins, then the

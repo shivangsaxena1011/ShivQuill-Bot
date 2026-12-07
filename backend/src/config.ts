@@ -99,7 +99,7 @@ export const config = {
   // The provider's default model is always allowed.
   allowedModels: [
     // The Groq 404 fallback model (see llm.ts) must always be callable on Groq
-    ...(process.env.GROQ_API_KEY ? [GROQ_FALLBACK_MODEL] : []),
+    ...(resolveRequestType() === 'GROQ' && process.env.GROQ_API_KEY ? [GROQ_FALLBACK_MODEL] : []),
     ...(process.env.ALLOWED_MODELS || '').split(',').map(m => m.trim()).filter(Boolean)
   ],
 

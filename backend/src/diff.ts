@@ -70,7 +70,7 @@ function generateFallbackSynonyms(word: string): string[] {
     'slow': ['gradual', 'measured', 'delayed', 'deliberate', 'leisurely']
   };
 
-  return commonMap[clean] || [word];
+  return Object.hasOwn(commonMap, clean) ? commonMap[clean] : [word];
 }
 
 /**

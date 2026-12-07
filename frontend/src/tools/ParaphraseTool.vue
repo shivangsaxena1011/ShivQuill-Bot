@@ -139,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref } from 'vue';
 import { BookmarkPlus, CircleAlert, Columns3, Copy, PenLine, Square, WandSparkles, X } from 'lucide-vue-next';
 import EditorPane from '../components/EditorPane.vue';
 import DiffView from '../components/DiffView.vue';
@@ -251,14 +251,18 @@ async function runJob(m: ParaphraseMode, signal: AbortSignal, onProgress?: (p: J
   signal.addEventListener('abort', cancel, { once: true });
 
   let delay = 400;
-  for (;;) {
-    await wait(delay, signal);
-    const p = await api.jobProgress(job.jobId, { signal });
-    onProgress?.(p);
-    if (p.status === 'completed' && p.result) return p.result;
-    if (p.status === 'failed') throw new Error(p.errorMessage || 'Paraphrasing failed.');
-    if (p.status === 'cancelled') throw Object.assign(new Error('canceled'), { name: 'CanceledError' });
-    delay = Math.min(1500, delay + 200);
+  try {
+    for (;;) {
+      await wait(delay, signal);
+      const p = await api.jobProgress(job.jobId, { signal });
+      onProgress?.(p);
+      if (p.status === 'completed' && p.result) return p.result;
+      if (p.status === 'failed') throw new Error(p.errorMessage || 'Paraphrasing failed.');
+      if (p.status === 'cancelled') throw Object.assign(new Error('canceled'), { name: 'CanceledError' });
+      delay = Math.min(1500, delay + 200);
+    }
+  } finally {
+    signal.removeEventListener('abort', cancel);
   }
 }
 
@@ -315,10 +319,12 @@ async function runCompare() {
   compareController?.abort();
   compareController = new AbortController();
   const signal = compareController.signal;
+  const runInput = input.value;
   comparisons.value = compareModes.value.map(m => reactive({ mode: m, loading: true, error: '', result: null }) as Comparison);
   await Promise.all(comparisons.value.map(async c => {
     try {
-      c.result = await runJob(c.mode, signal);
+      const res = await runJob(c.mode, signal);
+      if (input.value === runInput) c.result = res;
     } catch (err) {
       if (!isCancel(err)) c.error = errorMessage(err);
     } finally {
@@ -326,6 +332,10 @@ async function runCompare() {
     }
   }));
 }
+
+onBeforeUnmount(() => {
+  compareController?.abort();
+});
 
 function useComparison(c: Comparison) {
   if (!c.result) return;

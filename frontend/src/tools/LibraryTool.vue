@@ -68,7 +68,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onActivated, onMounted, ref, watch } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Copy, History, Library, Trash2 } from 'lucide-vue-next';
 import StatusBits from '../components/StatusBits.vue';
 import ExportMenu from '../components/ExportMenu.vue';
@@ -110,6 +110,7 @@ watch(query, v => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => (q.value = v.trim().toLowerCase()), 200);
 });
+onBeforeUnmount(() => clearTimeout(searchTimer));
 const filteredDocs = computed(() => (q.value ? documents.value.filter(d => `${d.title} ${d.text}`.toLowerCase().includes(q.value)) : documents.value));
 const filteredHistory = computed(() => (q.value ? history.value.filter(h => `${h.label} ${h.input} ${h.output}`.toLowerCase().includes(q.value)) : history.value));
 

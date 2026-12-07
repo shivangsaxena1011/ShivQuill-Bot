@@ -193,8 +193,46 @@ describe('CORS and errors', () => {
     expect(res.headers.get('access-control-allow-origin')).toBe(`http://${host}`);
   });
 
+  it('rejects cross-scheme same-host Origin in CORS', async () => {
+    const res = await fetch(`${baseUrl}/api/health`, {
+      headers: { Host: 'example.com', Origin: 'https://example.com' }
+    });
+    expect(res.headers.get('access-control-allow-origin')).toBeNull();
+  });
+
   it('returns 400 for malformed JSON instead of 500', async () => {
     const res = await fetch(`${baseUrl}/api/grammar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad json' });
     expect(res.status).toBe(400);
+  });
+});
+
+describe('Diff and stream edge cases', () => {
+  it('does not leak prototype properties for constructor/__proto__ in diff alternatives', async () => {
+    const { generateDiffSpans } = await import('../diff.js');
+    const spans = generateDiffSpans('old value', 'constructor __proto__');
+    for (const span of spans) {
+      if (span.alternatives) {
+        expect(Array.isArray(span.alternatives)).toBe(true);
+        for (const alt of span.alternatives) expect(typeof alt).toBe('string');
+      }
+    }
+  });
+
+  it('buffers leading whitespace in createThinkFilter so whitespace-only attempts emit nothing', async () => {
+    const { createThinkFilter } = await import('../llm.js');
+    const emitted: string[] = [];
+    const emit = createThinkFilter(d => emitted.push(d));
+    emit('<think>reasoning</think>');
+    emit('   \n  ');
+    emit.flush();
+    expect(emitted).toEqual([]);
+
+    const emitted2: string[] = [];
+    const emit2 = createThinkFilter(d => emitted2.push(d));
+    emit2('  ');
+    expect(emitted2).toEqual([]);
+    emit2('Hello');
+    emit2.flush();
+    expect(emitted2.join('')).toBe('  Hello');
   });
 });
