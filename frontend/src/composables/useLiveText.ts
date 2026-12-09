@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue';
+import { ref, computed, onBeforeUnmount } from 'vue';
 
 /**
  * Collects streamed text and updates the screen at most once per animation frame,
@@ -32,6 +32,8 @@ export function useLiveText(tailChars = 8000) {
   }
 
   const visible = computed(() => (full.value.length > tailChars ? `…${full.value.slice(-tailChars)}` : full.value));
+
+  onBeforeUnmount(reset);
 
   return { text: full, visible, status, append, reset };
 }

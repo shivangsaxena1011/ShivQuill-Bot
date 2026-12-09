@@ -367,7 +367,7 @@ input[type='range'], input[type='checkbox'] { accent-color: var(--brand); }
 .split-side { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 16px; }
 
 .pane { display: flex; flex-direction: column; height: min(62vh, 560px); min-height: 340px; overflow: hidden; }
-.pane-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); min-height: 48px; }
+.pane-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); min-height: 48px; }
 .pane-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-faint); }
 .pane-body { flex: 1; min-height: 0; overflow: auto; padding: 14px 16px; }
 .pane-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 14px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); min-height: 54px; }

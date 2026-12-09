@@ -264,11 +264,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onGlobalKey));
 
 // ---------------- Install as an app (PWA) ----------------
 const installPrompt = ref<any>(null);
-window.addEventListener('beforeinstallprompt', (e: Event) => {
+const onBeforeInstall = (e: Event) => {
   e.preventDefault();
   installPrompt.value = e;
+};
+const onAppInstalled = () => {
+  installPrompt.value = null;
+};
+onMounted(() => {
+  window.addEventListener('beforeinstallprompt', onBeforeInstall);
+  window.addEventListener('appinstalled', onAppInstalled);
 });
-window.addEventListener('appinstalled', () => (installPrompt.value = null));
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  window.removeEventListener('appinstalled', onAppInstalled);
+});
 async function install() {
   const p = installPrompt.value;
   if (!p) return;

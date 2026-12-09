@@ -3,7 +3,7 @@
     <div v-if="workspace.chatOpen" class="drawer-backdrop" @click="workspace.chatOpen = false"></div>
   </Transition>
   <Transition name="drawer">
-    <aside v-if="workspace.chatOpen" ref="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="Writing assistant chat" tabindex="-1">
+    <aside v-if="workspace.chatOpen" ref="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="Writing assistant chat" tabindex="-1" @keydown.escape="workspace.chatOpen = false">
       <div class="pane-head">
         <div class="row"><Bot :size="18" /><strong>Writing assistant</strong></div>
         <div class="row">
